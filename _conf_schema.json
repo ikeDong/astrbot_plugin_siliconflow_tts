@@ -1,0 +1,88 @@
+{
+  "api_key": {
+    "description": "硅基流动 API Key",
+    "type": "string",
+    "hint": "sk-..."
+  },
+  "base_url": {
+    "description": "硅基流动接口地址",
+    "type": "string",
+    "default": "https://api.siliconflow.cn"
+  },
+  "model": {
+    "description": "语音合成模型",
+    "type": "string",
+    "default": "FunAudioLLM/CosyVoice2-0.5B"
+  },
+  "voice": {
+    "description": "硅基流动中配置的音色名称",
+    "type": "string",
+    "default": "FunAudioLLM/CosyVoice2-0.5B:alex"
+  },
+  "response_format": {
+    "description": "音频格式",
+    "type": "string",
+    "default": "mp3"
+  },
+  "speed": {
+    "description": "语速",
+    "type": "float",
+    "default": 1.0
+  },
+  "gain": {
+    "description": "音量增益",
+    "type": "float",
+    "default": 0.0
+  },
+  "max_text_length": {
+    "description": "单条语音的最大文本长度",
+    "type": "int",
+    "default": 300
+  },
+  "enable_llm_tool": {
+    "description": "是否注册为大模型工具",
+    "type": "bool",
+    "default": true
+  },
+  "emotion_rules": {
+    "description": "情绪朗读风格提示词",
+    "type": "object",
+    "items": {
+      "悲伤": {
+        "description": "悲伤情绪提示词",
+        "type": "text",
+        "default": "以低沉、缓慢、带轻微气声的方式朗读；句尾自然下沉，停顿稍长，避免夸张哭腔。"
+      },
+      "平静": {
+        "description": "平静情绪提示词",
+        "type": "text",
+        "default": "以自然中性的语速朗读；重音均匀，停顿稳定，不额外强调情绪词。"
+      },
+      "高兴": {
+        "description": "高兴情绪提示词",
+        "type": "text",
+        "default": "语速略快，音高略上扬；关键词读得更明亮，尾音轻快但不过分亢奋。"
+      },
+      "愤怒": {
+        "description": "愤怒情绪提示词",
+        "type": "text",
+        "default": "语速偏快，吐字更硬；关键字加重，停顿更短，整体有克制的压迫感。"
+      },
+      "疑问": {
+        "description": "疑问情绪提示词",
+        "type": "text",
+        "default": "句尾上扬，停顿带一点试探感；疑问词稍微加重，整体保持口语自然。"
+      },
+      "温柔": {
+        "description": "温柔情绪提示词",
+        "type": "text",
+        "default": "语速偏慢，音色柔和；停顿更轻，句尾收得更软，适合安抚和亲近表达。"
+      },
+      "惊讶": {
+        "description": "惊讶情绪提示词",
+        "type": "text",
+        "default": "开头语气更强，重点词突出；节奏短暂加快，尾部自然收住，避免尖锐。"
+      }
+    }
+  }
+}

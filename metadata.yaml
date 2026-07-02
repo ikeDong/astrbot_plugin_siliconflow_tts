@@ -1,0 +1,7 @@
+name: astrbot_plugin_siliconflow_tts
+display_name: 硅基流动 TTS
+version: v1.0.0
+author: astrbot
+desc: 适配硅基流动 CosyVoice2 的 AstrBot 语音合成插件，支持大模型工具调用和情绪朗读风格。
+repo: https://github.com/ikeDong/astrbot_plugin_siliconflow_tts
+astrbot_version: ">=4.16,<5"
