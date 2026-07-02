@@ -88,8 +88,22 @@ class SiliconFlowTTSPlugin(Star):
         rule = self.emotion_rules.get(emotion, self.emotion_rules["平静"])
         return f"{rule}<|endofprompt|>{text.strip()}"
 
+    def _emotion_prompt_fragments(self) -> list[str]:
+        fragments: list[str] = []
+        for rule in self.emotion_rules.values():
+            for phrase in re.split(r"[，、。；;：:,.!！?？\s]+", str(rule or "")):
+                phrase = phrase.strip()
+                if len(phrase) >= 4:
+                    fragments.append(phrase)
+        return sorted(set(fragments), key=len, reverse=True)
+
     def _clean_text(self, text: str) -> str:
-        return " ".join(MEME_TAG_PATTERN.sub("", str(text or "")).split())
+        clean = MEME_TAG_PATTERN.sub("", str(text or ""))
+        for phrase in self._emotion_prompt_fragments():
+            clean = clean.replace(phrase, "")
+        clean = re.sub(r"\s*([，。！？、；：,.!?])\s*", r"\1", " ".join(clean.split()))
+        clean = re.sub(r"[，、；：,.!?！？]{2,}", "，", clean)
+        return clean.strip("，。！？、；：,.!?")
 
     def _trim_text(self, text: str) -> str:
         text = self._clean_text(text)
