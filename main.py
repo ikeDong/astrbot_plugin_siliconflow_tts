@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import base64
+import os
 import re
+import tempfile
 from typing import Any, Dict, Optional
 
 import httpx
@@ -58,6 +61,7 @@ class SiliconFlowTTSPlugin(Star):
         self.speed = float(self.config.get("speed", 1.0))
         self.gain = float(self.config.get("gain", 0.0))
         self.max_text_length = int(self.config.get("max_text_length", 300))
+        self.tail_silence_ms = max(0, int(self.config.get("tail_silence_ms", 200)))
         self.enable_llm_tool = bool(self.config.get("enable_llm_tool", True))
         self.emotion_rules = dict(self.config.get("emotion_rules") or DEFAULT_EMOTION_RULES)
 
@@ -115,6 +119,40 @@ class SiliconFlowTTSPlugin(Star):
             resp.raise_for_status()
             return resp.content
 
+    async def _extend_audio_tail(self, audio: bytes) -> bytes:
+        if self.tail_silence_ms <= 0 or not audio:
+            return audio
+        suffix = f".{self.response_format.lower().strip() or 'mp3'}"
+        if suffix == ".pcm":
+            logger.warning("Skip tail silence for raw pcm response_format; use mp3/wav/opus for tail padding.")
+            return audio
+        with tempfile.TemporaryDirectory(prefix="sf_tts_") as tmpdir:
+            src = os.path.join(tmpdir, f"input{suffix}")
+            dst = os.path.join(tmpdir, f"output{suffix}")
+            with open(src, "wb") as f:
+                f.write(audio)
+            pad_seconds = self.tail_silence_ms / 1000
+            proc = await asyncio.create_subprocess_exec(
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                src,
+                "-af",
+                f"apad=pad_dur={pad_seconds:.3f}",
+                dst,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            _, stderr = await proc.communicate()
+            if proc.returncode != 0:
+                logger.warning("Failed to append TTS tail silence: %s", stderr.decode("utf-8", "ignore")[:1000])
+                return audio
+            with open(dst, "rb") as f:
+                return f.read()
+
     @filter.llm_tool(name="siliconflow_tts_decide")
     async def decide_voice_tool(self, event: AstrMessageEvent, text: str, emotion: str = ""):
         """判断一段回复是否适合发语音，并返回推荐情绪。
@@ -154,6 +192,7 @@ class SiliconFlowTTSPlugin(Star):
         selected = self._normalize_emotion(emotion, clean)
         try:
             audio = await self._synthesize(clean, selected)
+            audio = await self._extend_audio_tail(audio)
             b64 = base64.b64encode(audio).decode("utf-8")
             await event.send(event.chain_result([Record.fromBase64(b64, text=clean)]))
             return f"[TOOL_SUCCESS] 已发送语音，情绪：{selected}。本轮不要重复发送同样的文字内容。"
@@ -170,5 +209,6 @@ class SiliconFlowTTSPlugin(Star):
             return
         selected = self._normalize_emotion(emotion, clean)
         audio = await self._synthesize(clean, selected)
+        audio = await self._extend_audio_tail(audio)
         b64 = base64.b64encode(audio).decode("utf-8")
         yield event.chain_result([Record.fromBase64(b64, text=clean), Plain("")])

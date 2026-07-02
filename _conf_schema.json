@@ -39,6 +39,11 @@
     "type": "int",
     "default": 300
   },
+  "tail_silence_ms": {
+    "description": "语音尾部追加静音时长，单位毫秒；用于避免 QQ 吞掉末尾字，填 0 表示关闭",
+    "type": "int",
+    "default": 200
+  },
   "enable_llm_tool": {
     "description": "是否注册为大模型工具",
     "type": "bool",
