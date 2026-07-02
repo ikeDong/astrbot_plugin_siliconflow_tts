@@ -36,6 +36,16 @@ EMOTION_ALIASES = {
     "surprised": "惊讶",
 }
 
+FALLBACK_EMOTION_PROMPTS = {
+    "悲伤": "悲伤，低沉缓慢",
+    "平静": "平静，自然中性",
+    "高兴": "高兴，轻快明亮",
+    "愤怒": "愤怒，克制偏硬",
+    "疑问": "疑问，句尾上扬",
+    "温柔": "温柔，柔和偏慢",
+    "惊讶": "惊讶，重点突出",
+}
+
 MEME_TAG_PATTERN = re.compile(r"&&[A-Za-z][A-Za-z0-9_-]{0,31}&&")
 
 
@@ -63,6 +73,8 @@ class SiliconFlowTTSPlugin(Star):
         self.max_text_length = int(self.config.get("max_text_length", 300))
         self.tail_silence_ms = max(0, int(self.config.get("tail_silence_ms", 200)))
         self.enable_llm_tool = bool(self.config.get("enable_llm_tool", True))
+        self.strict_emotion_prompt = bool(self.config.get("strict_emotion_prompt", False))
+        self.emotion_prompt_max_length = max(2, int(self.config.get("emotion_prompt_max_length", 32)))
         self.emotion_rules = dict(self.config.get("emotion_rules") or DEFAULT_EMOTION_RULES)
 
     def _normalize_emotion(self, emotion: Optional[str], text: str = "") -> str:
@@ -84,9 +96,20 @@ class SiliconFlowTTSPlugin(Star):
             return "惊讶"
         return "平静"
 
+    def _emotion_prompt(self, emotion: str) -> str:
+        if self.strict_emotion_prompt:
+            return emotion if emotion in self.emotion_rules else "平静"
+        raw = str(self.emotion_rules.get(emotion) or FALLBACK_EMOTION_PROMPTS.get(emotion, emotion or "平静"))
+        prompt = MEME_TAG_PATTERN.sub("", raw.replace("<|endofprompt|>", ""))
+        prompt = re.sub(r"[\r\n\t]+", " ", prompt)
+        prompt = re.sub(r"[。；;！!？?、：:,.，]+", "，", prompt)
+        prompt = " ".join(prompt.split()).strip(" ，")
+        if len(prompt) > self.emotion_prompt_max_length:
+            prompt = prompt[: self.emotion_prompt_max_length].strip(" ，")
+        return prompt or FALLBACK_EMOTION_PROMPTS.get(emotion, "平静")
+
     def _build_input(self, text: str, emotion: str) -> str:
-        rule = self.emotion_rules.get(emotion, self.emotion_rules["平静"])
-        return f"{rule}<|endofprompt|>{text.strip()}"
+        return f"{self._emotion_prompt(emotion)}<|endofprompt|>{text.strip()}"
 
     def _emotion_prompt_fragments(self) -> list[str]:
         fragments: list[str] = []

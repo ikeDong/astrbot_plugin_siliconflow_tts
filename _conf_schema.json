@@ -49,6 +49,16 @@
     "type": "bool",
     "default": true
   },
+  "strict_emotion_prompt": {
+    "description": "是否强制只使用情绪标签作为提示词；开启后最稳但语气控制较弱",
+    "type": "bool",
+    "default": false
+  },
+  "emotion_prompt_max_length": {
+    "description": "情绪提示词传给模型前的最大长度；越短越不容易被误读成正文",
+    "type": "int",
+    "default": 32
+  },
   "emotion_rules": {
     "description": "情绪朗读风格提示词",
     "type": "object",
